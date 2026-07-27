@@ -10,9 +10,11 @@ import com.threeam.story.dto.StoryFactRequest;
 import com.threeam.story.dto.StoryIntakeRequest;
 import com.threeam.story.dto.StoryIntakeResponse;
 import com.threeam.story.dto.StoryResponse;
+import com.threeam.story.dto.StorySubmitRequest;
 import com.threeam.story.service.StoryFactService;
 import com.threeam.story.service.StoryIntakeService;
 import com.threeam.story.service.StoryService;
+import com.threeam.story.service.StorySubmitService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ public class StoryController {
     private final StoryService storyService;
     private final StoryFactService storyFactService;
     private final StoryIntakeService storyIntakeService;
+    private final StorySubmitService storySubmitService;
 
     @PostMapping
     public ResponseEntity<StoryResponse> create(@AuthenticationPrincipal Long userId,
@@ -94,6 +97,15 @@ public class StoryController {
         return ResponseEntity.ok(storyService.getMessagesSince(userId, storyId, after));
     }
 
+
+    // 사연 글 제출. 판정이 한 번이라 한 번만 받는다(두 번째는 S004).
+    @PutMapping("/{storyId}/story")
+    public ResponseEntity<Void> submitStory(@AuthenticationPrincipal Long userId,
+                                            @PathVariable Long storyId,
+                                            @Valid @RequestBody StorySubmitRequest request) {
+        storySubmitService.submit(userId, storyId, request);
+        return ResponseEntity.noContent().build();
+    }
 
     // 첫 대화 전 기본 정보. submitted=false면 화면이 폼을 띄운다(아직 안 낸 사연).
     @GetMapping("/{storyId}/intake")

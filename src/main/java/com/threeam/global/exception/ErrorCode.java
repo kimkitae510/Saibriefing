@@ -56,6 +56,8 @@ public enum ErrorCode {
     CHAT_RETRY_NOT_APPLICABLE(HttpStatus.CONFLICT, "S002", "다시 시도할 답변이 없습니다."),
     // 유저가 직접 적은 사실의 취소/수정 대상이 없거나(이미 지움), 추출된 사실을 지우려 한 경우.
     STORY_FACT_NOT_FOUND(HttpStatus.NOT_FOUND, "S003", "남긴 기록을 찾을 수 없습니다."),
+    // 판정은 한 번이라 사연 글도 한 번만 받는다 — 고쳐 내기를 열면 등급을 본 뒤 다시 쓰는 길이 된다.
+    STORY_ALREADY_SUBMITTED(HttpStatus.CONFLICT, "S004", "이미 낸 사연입니다."),
 
     // 분석
     ASSESSMENT_NO_MESSAGES(HttpStatus.BAD_REQUEST, "AS001", "분석할 대화 내용이 없습니다."),
