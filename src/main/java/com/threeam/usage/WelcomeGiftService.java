@@ -30,10 +30,11 @@ public class WelcomeGiftService {
         grant(userId, UsageKind.ASSESSMENT, properties.getSignupGiftAssessment());
     }
 
-    // 게스트 시작 시. 분석은 주지 않는다 — 계정 연결을 유도하는 지점이다.
+    // 게스트 시작 시. 판정까지 로그인이 없어서 판정 1회가 여기서 나간다.
     @Transactional
     public void grantGuestTrial(Long userId) {
         grant(userId, UsageKind.CHAT, properties.getGuestTrialChat());
+        grant(userId, UsageKind.ASSESSMENT, properties.getGuestTrialAssessment());
     }
 
     // 분석 평가 보상. 분석당 평가 1회 제약(ReviewService)이 지급 횟수의 상한을 겸한다.

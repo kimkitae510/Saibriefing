@@ -17,8 +17,10 @@ public class UsageProperties {
     private int signupGiftChat = 3;
     private int signupGiftAssessment = 1;
 
-    // 게스트 체험. 분석은 0회 — 계정 연결을 유도하는 지점이라 아예 주지 않는다.
+    // 게스트 체험. 판정까지 로그인이 없으므로 판정 1회를 준다. 같은 기기의 두 번째 판정부터는
+    // 카카오로 보관(계정 연결)해야 열린다.
     private int guestTrialChat = 3;
+    private int guestTrialAssessment = 1;
 
     // 게스트가 계정을 연결할 때 주는 대화. 체험으로 이미 받았으므로 없다 — 연결이 여는 것은 분석이다.
     private int guestUpgradeGiftChat = 0;
