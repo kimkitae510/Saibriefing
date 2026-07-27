@@ -4,6 +4,9 @@ package com.threeam.story.entity;
 // 확인 안 된 것을 없음으로 저장하면 프로필이 유리한 쪽으로 조용히 기운다. 기본값은 UNKNOWN.
 public enum PartnerNewRelation {
     CONFIRMED("있는 것을 확인함"),
+    // 확인은 못 했지만 정황이 있는 판. 모름과 묶으면 정황을 본 사연자의 정보가 사라지고,
+    // 확인과 묶으면 짐작이 사실이 된다(사연 조사에서 새 사람은 대개 확인이 아니라 정황이었다).
+    SUSPECTED("확인은 못 했지만 정황이 있음"),
     DENIED("없는 것을 확인함"),
     UNKNOWN("유저가 모름"),
     OTHER("기타");
@@ -23,7 +26,7 @@ public enum PartnerNewRelation {
         return switch (this) {
             case CONFIRMED -> Boolean.TRUE;
             case DENIED -> Boolean.FALSE;
-            case UNKNOWN, OTHER -> null;
+            case SUSPECTED, UNKNOWN, OTHER -> null;
         };
     }
 }
