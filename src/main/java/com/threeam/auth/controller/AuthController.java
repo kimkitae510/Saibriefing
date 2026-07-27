@@ -1,5 +1,6 @@
 package com.threeam.auth.controller;
 
+import com.threeam.auth.dto.GuestStartRequest;
 import com.threeam.auth.dto.LoginRequest;
 import com.threeam.auth.dto.OAuthLoginRequest;
 import com.threeam.auth.dto.OAuthLoginResponse;
@@ -33,10 +34,11 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request, ClientIp.of(httpRequest)));
     }
 
-    // 로그인 없이 시작 — 게스트 계정을 만들고 바로 토큰을 준다.
+    // 로그인 없이 시작 — 동의를 받아 게스트 계정을 만들고 바로 토큰을 준다.
     @PostMapping("/guest")
-    public ResponseEntity<TokenResponse> guestStart(HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(authService.guestStart(ClientIp.of(httpRequest)));
+    public ResponseEntity<TokenResponse> guestStart(@RequestBody GuestStartRequest request,
+                                                    HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.guestStart(request.getConsents(), ClientIp.of(httpRequest)));
     }
 
     // 게스트가 토큰을 지닌 채 소셜 로그인하면(userId 존재) 새 계정 대신 게스트 행을 승격한다.

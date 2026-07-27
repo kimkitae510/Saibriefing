@@ -66,19 +66,22 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    // 로그인 없이 시작하는 게스트 — 계정을 그 자리에서 만들어 토큰을 준다(사연이 서버에 쌓여야
-    // 나중에 계정 연결로 이어갈 수 있다). 동의와 가입 선물은 연결 시점에 처리하고, 여기서는
-    // 체험분(대화 몇 회)만 이용권으로 준다. 분석은 주지 않는다 — 계정 연결 유도 지점이다.
-    // 계정 생성이므로 가입과 같은 IP 상한을 공유한다(게스트 재발급으로 체험분을 무한히 새로
+    // 로그인 없이 시작하는 게스트 — 사연을 내는 순간 계정을 만들어 토큰을 준다(판정 뒤 보관하려면
+    // 이 행을 카카오에 연결한다). 판정까지 로그인이 없으므로 동의는 여기서 받는다 — 이별 이야기는
+    // 받기 전에 동의가 있어야 한다. 체험분은 판정 1회다.
+    // 계정 생성이므로 가입과 같은 IP 상한을 공유한다(게스트 재발급으로 판정을 무한히 새로
     // 받는 어뷰징 완화).
     @Transactional
-    public TokenResponse guestStart(String clientIp) {
+    public TokenResponse guestStart(java.util.Set<String> consents, String clientIp) {
+        consentService.requireSignupConsents(consents);
         signupRateLimiter.check(clientIp, ErrorCode.GUEST_START_LIMITED);
         User saved = userRepository.save(User.builder()
                 .role(Role.USER)
                 .provider(AuthProvider.GUEST)
                 .providerId(UUID.randomUUID().toString())
                 .build());
+        consentService.recordSignupConsents(saved.getId());
+        consentService.recordOptionalConsents(saved.getId(), consents);
         welcomeGiftService.grantGuestTrial(saved.getId());
         return issueTokens(saved);
     }
@@ -158,12 +161,18 @@ public class AuthService {
     }
 
     // 게스트 행을 소셜 계정으로 승격 — 새 계정을 만들지 않아 사연과 사용량 기록이 그대로 이어진다.
-    // 여기가 게스트의 실질적 가입 시점이라 동의와 가입 선물을 이때 처리한다.
+    // 사연을 내며 이미 동의한 게스트에게 같은 동의를 또 묻지 않는다(판정 뒤 보관 시점에 동의
+    // 화면이 두 번째로 뜨면 "또?"가 된다). 동의 없이 만들어진 옛 게스트만 여기서 받는다.
     private User upgradeGuest(User guest, OAuthProfile profile, java.util.Set<String> consents) {
-        consentService.requireSignupConsents(consents);
+        boolean consented = consentService.hasSignupConsents(guest.getId());
+        if (!consented) {
+            consentService.requireSignupConsents(consents);
+        }
         assertSocialEmailAvailable(profile);
         guest.linkSocial(profile.provider(), profile.providerId(), profile.email());
-        consentService.recordSignupConsents(guest.getId());
+        if (!consented) {
+            consentService.recordSignupConsents(guest.getId());
+        }
         welcomeGiftService.grantGuestUpgradeGift(guest.getId());
         return guest;
     }

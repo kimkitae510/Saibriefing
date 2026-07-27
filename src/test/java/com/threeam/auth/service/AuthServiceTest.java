@@ -70,7 +70,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    @DisplayName("게스트 시작 - 계정을 만들어 토큰을 발급하고, 체험 이용권만 준다(동의와 가입 선물은 연결 시점)")
+    @DisplayName("게스트 시작 - 동의를 받아 기록하고 계정을 만들어 토큰과 체험분(판정 1회)을 준다")
     void guestStart_createsGuestAndIssuesTokens() {
         given(userRepository.save(any(User.class))).willAnswer(inv -> {
             User saved = inv.getArgument(0);
@@ -78,8 +78,9 @@ class AuthServiceTest {
             return saved;
         });
         stubTokenIssue(9L);
+        java.util.Set<String> consents = java.util.Set.of("TERMS", "PRIVACY", "SENSITIVE", "DISCLAIMER", "CASE_USE");
 
-        TokenResponse response = authService.guestStart("1.1.1.1");
+        TokenResponse response = authService.guestStart(consents, "1.1.1.1");
 
         assertThat(response.getAccessToken()).isEqualTo("access");
         // 게스트 재발급 어뷰징도 가입 IP 상한을 공유하되, 거절 문구는 둘러보기용(U011)으로 갈린다
@@ -88,10 +89,48 @@ class AuthServiceTest {
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().isGuest()).isTrue();
         assertThat(captor.getValue().getProviderId()).isNotBlank(); // (provider, providerId) 유니크 충족
-        org.mockito.Mockito.verifyNoInteractions(consentService);
-        verify(welcomeGiftService).grantGuestTrial(org.mockito.ArgumentMatchers.any()); // 체험 대화만, 진단은 없다
+        // 판정까지 로그인이 없으므로 이별 이야기를 받기 전, 게스트를 만드는 이 자리에서 동의를 받는다
+        verify(consentService).requireSignupConsents(consents);
+        verify(consentService).recordSignupConsents(9L);
+        verify(consentService).recordOptionalConsents(9L, consents);
+        verify(welcomeGiftService).grantGuestTrial(9L);
         org.mockito.Mockito.verify(welcomeGiftService, org.mockito.Mockito.never())
                 .grantSignupGift(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    @DisplayName("게스트 시작 - 필수 동의가 빠지면 계정을 만들지 않는다")
+    void guestStart_rejectsWithoutConsents() {
+        org.mockito.BDDMockito.willThrow(new com.threeam.global.exception.custom.BusinessException(ErrorCode.CONSENT_REQUIRED))
+                .given(consentService).requireSignupConsents(any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> authService.guestStart(java.util.Set.of("TERMS"), "1.1.1.1"))
+                .isInstanceOf(com.threeam.global.exception.custom.BusinessException.class);
+
+        verify(userRepository, org.mockito.Mockito.never()).save(any(User.class));
+        org.mockito.Mockito.verifyNoInteractions(welcomeGiftService);
+    }
+
+    @Test
+    @DisplayName("소셜 로그인 - 사연을 내며 이미 동의한 게스트는 보관(승격)할 때 동의를 다시 묻지 않는다")
+    void oauthLogin_upgradesConsentedGuestWithoutConsentsAgain() {
+        User guest = guestUser(9L);
+        given(oAuthClient.fetchProfile(com.threeam.user.entity.AuthProvider.KAKAO, "code1", "st", "http://r"))
+                .willReturn(new com.threeam.auth.oauth.OAuthProfile(
+                        com.threeam.user.entity.AuthProvider.KAKAO, "kakao-1", null));
+        given(userRepository.findByProviderAndProviderId(
+                com.threeam.user.entity.AuthProvider.KAKAO, "kakao-1")).willReturn(Optional.empty());
+        given(userRepository.findByIdAndDeletedAtIsNull(9L)).willReturn(Optional.of(guest));
+        given(consentService.hasSignupConsents(9L)).willReturn(true);
+        stubTokenIssue(9L);
+
+        authService.oauthLogin(com.threeam.user.entity.AuthProvider.KAKAO,
+                oauthRequest("code1", "st", "http://r"), 9L);
+
+        assertThat(guest.getProviderId()).isEqualTo("kakao-1");
+        verify(consentService, org.mockito.Mockito.never()).requireSignupConsents(any());
+        verify(consentService, org.mockito.Mockito.never()).recordSignupConsents(any());
+        verify(welcomeGiftService).grantGuestUpgradeGift(9L);
     }
 
     @Test

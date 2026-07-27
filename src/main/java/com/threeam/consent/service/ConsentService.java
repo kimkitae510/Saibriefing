@@ -36,6 +36,22 @@ public class ConsentService {
         }
     }
 
+    // 사연을 받기 전에 동의를 받는 게스트가 나중에 계정을 연결할 때 같은 동의를 다시 묻지 않으려고 본다.
+    @Transactional(readOnly = true)
+    public boolean hasSignupConsents(Long userId) {
+        return ConsentType.SIGNUP_REQUIRED.stream()
+                .allMatch(type -> userConsentRepository.existsByUserIdAndType(userId, type));
+    }
+
+    // 선택 동의는 체크한 것만 남긴다 — 안 남은 것이 곧 동의 안 함이다.
+    @Transactional
+    public void recordOptionalConsents(Long userId, Set<String> consents) {
+        if (parse(consents).contains(ConsentType.CASE_USE)) {
+            userConsentRepository.save(UserConsent.builder()
+                    .userId(userId).type(ConsentType.CASE_USE).docVersion(DOC_VERSION).build());
+        }
+    }
+
     @Transactional
     public void recordPurchaseConsent(Long userId, String orderId) {
         userConsentRepository.save(UserConsent.builder()
