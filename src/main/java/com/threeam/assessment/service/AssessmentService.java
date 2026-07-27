@@ -54,6 +54,8 @@ public class AssessmentService {
     // 인플라이트 잠금은 호출부(작업 접수)가 쥔다 — 검사와 작업 생성이 한 잠금 안에 있어야 한다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Preflight preflight(Long userId, Long storyId) {
+        // 횟수보다 먼저 본다 — 이미 판정한 사연에 "횟수 소진"이 뜨면 틀린 이유를 말하게 된다.
+        txService.assertNotJudged(storyId);
         // 후차감: 여기서는 한도 검사만. 기록은 분석이 정상 처리된 뒤에 한다(LLM 장애 시 미차감).
         usageLimiter.check(UsageKind.ASSESSMENT, userId, 1);
 

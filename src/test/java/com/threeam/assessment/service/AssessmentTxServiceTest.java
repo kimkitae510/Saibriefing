@@ -196,6 +196,27 @@ class AssessmentTxServiceTest {
     }
 
     @Test
+    @DisplayName("판정 한 번 - 이미 판정한 사연이면 AS008로 막는다")
+    void assertNotJudged_rejectsJudgedStory() {
+        given(assessmentRepository.findFirstByStoryIdOrderByCreatedAtDesc(STORY_ID))
+                .willReturn(Optional.of(lastAssessment()));
+
+        assertThatThrownBy(() -> txService.assertNotJudged(STORY_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ASSESSMENT_ALREADY_DONE);
+    }
+
+    @Test
+    @DisplayName("판정 한 번 - 판정이 없는 사연은 통과한다")
+    void assertNotJudged_passesFirstTime() {
+        given(assessmentRepository.findFirstByStoryIdOrderByCreatedAtDesc(STORY_ID))
+                .willReturn(Optional.empty());
+
+        assertThatCode(() -> txService.assertNotJudged(STORY_ID)).doesNotThrowAnyException();
+    }
+
+    @Test
     @DisplayName("직전 진단 앵커 - 유형 없는 점프 판(유저 통보)도 요지가 실린다")
     void loadContext_buildsDigestForJumpOnlyAssessment() {
         givenOwnedStory();

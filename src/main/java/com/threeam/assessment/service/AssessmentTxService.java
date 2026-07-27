@@ -179,6 +179,15 @@ public class AssessmentTxService {
         return conversation;
     }
 
+    // 판정은 사연당 한 번. 같은 재료를 다시 돌리면 경계 사연은 재실행만으로 등급이 흔들리고,
+    // 사연자는 그게 새 사실 때문인지 잡음인지 못 가린다. 개발용 재판독(DevReadingController)은 이 문을 안 지난다.
+    @Transactional(readOnly = true)
+    public void assertNotJudged(Long storyId) {
+        if (assessmentRepository.findFirstByStoryIdOrderByCreatedAtDesc(storyId).isPresent()) {
+            throw new BusinessException(ErrorCode.ASSESSMENT_ALREADY_DONE);
+        }
+    }
+
     // tx1: 소유권 확인 + 최근 대화 + 기억 요약을 모아 온다. 짧게 끝난다.
     // 재분석 가드(지난 분석 이후 새 대화 없으면 AS002 거부)는 폐지 — 같은 재료로 다시 돌리는 것도
     // 유저의 선택이고 후차감이라 비용은 본인이 진다. 무한 무료 루프는 실패 가드(위)가 따로 막는다.
