@@ -1,0 +1,108 @@
+/* 동의 목록은 체크박스 상자가 아니라 문진 보기와 같은 머리카락 선 문법이다.
+   고른 줄은 오른쪽 끝의 보라 체크 한 획, 안 고른 줄은 빈 원 — 칠하지 않는다. */
+.list {
+  margin-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 2px;
+}
+
+.toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title,
+.allTitle,
+.titleOn {
+  font-size: 16px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.title {
+  color: var(--text-sub);
+}
+
+.allTitle {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.titleOn {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sub {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.ring {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.mark {
+  flex-shrink: 0;
+}
+
+.view {
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gap {
+  height: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 약관 본문이 길어 시트 안에서 스크롤한다 */
+.docSheet {
+  max-height: 82%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kept {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}

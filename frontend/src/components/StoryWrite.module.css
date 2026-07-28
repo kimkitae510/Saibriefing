@@ -1,0 +1,178 @@
+/* 글칸 화면. 문진과 같은 틀(진행선, 질문 머리) 아래에 칸 둘: 그 사람이 한 말, 있었던 일.
+   칸마다 이름 한 줄과 흐린 안내가 서고, 안내는 표식 없이 줄만 둔다 — 번호나 점을 달면 서식처럼 읽힌다. */
+.field {
+  margin-top: 22px;
+}
+
+.field + .field {
+  margin-top: 30px;
+}
+
+/* 칸 이름 — 화면 제목(24)보다 두 단계 낮고 안내(14)보다 뚜렷하게 */
+.fieldLabel {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.fieldHint,
+.guides {
+  margin-top: 4px;
+  color: var(--text-sub);
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+/* 아래의 .textarea(200)보다 앞에 선언돼 있어 선택자를 겹쳐야 이 높이가 이긴다 */
+.textarea.saidArea {
+  min-height: 84px;
+}
+
+/* 글 대신 고르는 답. 문진의 단위 고르기(일, 주, 개월)와 같은 작은 조각이고, 고른 것은 색이 아니라 밝기로 선다 */
+.skips {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skip {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.skip:hover {
+  color: var(--text);
+}
+
+.skipOn {
+  border-color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.missing {
+  margin-bottom: 8px;
+  color: var(--text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.storyBox {
+  display: block;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.storyBox:focus-within {
+  border-color: var(--text-muted);
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.7;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.meta {
+  margin-top: 6px;
+  min-height: 18px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved {
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+
+.savedHidden {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.count {
+  color: var(--text-muted);
+}
+
+.countFull {
+  color: var(--text-sub);
+}
+
+/* 접힌 붙여넣기 — 면 없는 글자 버튼. 선택이라 글칸과 같은 무게로 세우지 않는다 */
+.pasteOpen {
+  margin-top: 20px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.paste {
+  margin-top: 20px;
+}
+
+.pasteLabel {
+  color: var(--text-sub);
+  font-size: 13.5px;
+}
+
+.pasteHint {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.pasteBox {
+  margin-top: 10px;
+}
+
+.pasteArea {
+  min-height: 96px;
+}
+
+.foot {
+  padding-top: 28px;
+}
+
+.once {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  word-break: keep-all;
+}

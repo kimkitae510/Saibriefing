@@ -19,6 +19,21 @@ export async function createStory(title?: string): Promise<StoryResponse> {
   return data;
 }
 
+// 사연 글 제출. 판정이 한 번이라 한 번만 받는다(두 번째는 S004). 붙여 넣은 그 사람의 말은 선택.
+// 그 사람이 한 말은 화면에 띄운 물음과 답을 짝으로 보낸다 — 서버는 한쪽만 오면 거절한다.
+export async function submitStory(
+  storyId: number,
+  body: { text: string; partnerWords?: string; partnerSaid?: { ask: string; answer: string } },
+): Promise<void> {
+  const said = body.partnerSaid?.answer ? body.partnerSaid : null;
+  await api.put(`/api/stories/${storyId}/story`, {
+    text: body.text,
+    partnerWords: body.partnerWords || null,
+    partnerSaidAsk: said?.ask ?? null,
+    partnerSaid: said?.answer ?? null,
+  });
+}
+
 export async function deleteStory(storyId: number): Promise<void> {
   await api.delete(`/api/stories/${storyId}`);
 }

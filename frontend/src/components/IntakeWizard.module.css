@@ -387,3 +387,22 @@
 .footSpacer {
   flex: 1;
 }
+
+/* 첫 화면에 얹힌 첫 질문. 화면의 제목은 위의 서비스 이름이라 질문은 한 단계 낮춰 선다 */
+.headLead {
+  margin-top: 30px;
+}
+
+.askLead {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  word-break: keep-all;
+}
+
+.headLead + .body {
+  margin-top: 14px;
+}

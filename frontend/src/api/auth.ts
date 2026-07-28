@@ -77,8 +77,9 @@ export async function confirmOAuthSwitch(switchTicket: string): Promise<TokenRes
 }
 
 // 로그인 없이 시작 — 서버가 게스트 계정을 만들어 토큰을 준다(대화 총 3회, 분석/결제는 계정 연결 후).
-export async function guestStart(): Promise<TokenResponse> {
-  const { data } = await api.post<TokenResponse>('/api/auth/guest');
+// 판정까지 로그인이 없어서 동의는 게스트를 만드는 이 호출에 싣는다(필수 넷 + 고른 선택 동의).
+export async function guestStart(consents: string[]): Promise<TokenResponse> {
+  const { data } = await api.post<TokenResponse>('/api/auth/guest', { consents });
   tokenStore.set(data.accessToken, data.refreshToken);
   return data;
 }

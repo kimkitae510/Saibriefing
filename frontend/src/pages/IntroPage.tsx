@@ -1,169 +1,172 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { PhoneFrame } from '../components/PhoneFrame';
-import { BusinessInfo } from '../components/BusinessInfo';
-import { SocialLogin } from '../components/SocialLogin';
-import { Opening, recapPhaseOf } from '../components/Opening';
-import {
-  EMPTY_DRAFT,
-  draftToIntake,
-  hasAnyAnswer,
-  intakeSteps,
-  type IntakeDraft,
-} from '../components/IntakeWizard';
-import { guestStart } from '../api/auth';
+import { KakaoLogin } from '../components/SocialLogin';
+import { Opening } from '../components/Opening';
+import { STEP_RANGE, firstOpenStep } from '../components/IntakeWizard';
+import { NO_CONSENT, consentList, type ConsentState } from '../components/ConsentStep';
 import { tokenStore } from '../api/tokenStore';
-import { createStory } from '../api/story';
-import { putIntake } from '../api/intake';
 import { extractErrorMessage } from '../api/client';
+import {
+  EMPTY_STORY,
+  clearStoryDraft,
+  hasStoryDraft,
+  loadStoryDraft,
+  saveStoryDraft,
+  type StoryDraft,
+} from '../utils/storyDraft';
+import { startVerdict } from '../utils/startVerdict';
+import opening from '../components/Opening.module.css';
 import styles from './IntroPage.module.css';
 import { BRAND } from '../brand';
 
-// 첫 화면이 로그인 폼이면 이게 뭐 하는 서비스인지 전달이 하나도 안 된다. 이별 서비스는
-// 충동적으로 들어오는데 폼이 뜨면 그 자리에서 나간다. 그래서 첫 화면을 대화 시작점으로 둔다.
-//
-// 계정은 여기서 만들지 않는다 — 진입만으로 계정을 파면 크롤러가 긁을 때마다 계정이 생긴다.
-// 실제로 말을 걸었을 때, 즉 첫 전송 시점에 만든다. 질문 단계의 답도 그때까지 화면이 들고
-// 있다가 한 번에 보낸다(위저드를 앞에 세운 덕에 크롤러는 오히려 더 못 들어온다).
-//
-// 화면은 한 자리에서 단계만 바뀐다: 0 첫 화면, 그 뒤는 오프닝(Opening)이 질문, 되짚기,
-// 사연 쓰기를 맡는다. 첫 화면에 적는 개수는 가지 없는 기본 길이다.
-//
-// 첫 화면은 게임 오프닝의 문법을 빌린다: 검은 바탕에 문장 하나, 답하면 다음. 캐릭터도
-// 말풍선도 없이 화면 전체가 말을 건다. 다만 문장은 "이야기를 들어드린다"가 아니라
-// "상황을 넣으면 판정과 할 일이 나온다"여야 한다 — 결제 심사가 이 화면만 보고 상담 대행이
-// 아니라 리포트를 내는 소프트웨어로 읽어야 하고, 실제로 그 문구 때문에 세 번 반려됐다.
-// 훅 문장은 임시다. 문구는 따로 확정한다.
-const BASE_STEPS = intakeSteps(EMPTY_DRAFT).length;
-const HOOK = '보내려던 그 메시지,\n판을 읽고 보내도 늦지 않습니다';
-const HOOK_WHY =
-  '이별까지의 상황을 넣으면 소프트웨어가 되는 판인지, 무엇 때문인지, 지금 할 일이 무엇인지를 리포트로 냅니다. 안 되는 판이면 안 된다고도 말합니다.';
-
+// 첫 화면은 소개만 하고 버튼을 누르게 하지 않는다. 서비스 이름과 사실 두 줄 아래에 첫 질문이
+// 바로 서 있고, 보기 하나를 누르면 시작이다 — 답만 받으러 온 사람은 누르기만 하면 되고,
+// 의심하는 사람은 무엇을 내고 무엇을 받는지를 먼저 읽는다. 문구는 이름과 사실과 숫자로만 쓴다.
+// 이별 서비스는 충동적으로 들어오는데 로그인 폼이 먼저 뜨면 그 자리에서 나간다 — 판정까지 로그인이
+// 없다. 계정(게스트)은 동의를 받고 글을 내는 순간에 만든다.
 export function IntroPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
-  const [starting, setStarting] = useState(false);
+  // 이 기기에 쓰다 만 것이 있으면 이어서 쓸 수 있게 한다. 처음 그린 값만 쓴다(렌더마다 읽지 않게).
+  const [resume] = useState(() => {
+    const saved = loadStoryDraft();
+    return hasStoryDraft(saved) ? saved : null;
+  });
+  const [story, setStory] = useState<StoryDraft>(resume ?? EMPTY_STORY);
+  const [consent, setConsent] = useState<ConsentState>(NO_CONSENT);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   // 단계를 화면 state가 아니라 히스토리에 둔다 — state로 들고 있으면 질문 도중에 뒤로가기를
-  // 누른 사람이 이전 질문이 아니라 사이트 밖으로 나간다. 라우터를 거쳐 밀어야 라우터가 쥐고
-  // 있는 히스토리 인덱스와 어긋나지 않는다(직접 pushState하면 그게 덮인다).
-  const phase = (location.state as { introPhase?: number } | null)?.introPhase ?? 0;
+  // 누른 사람이 이전 질문이 아니라 사이트 밖으로 나간다.
+  const entered = (location.state as { introPhase?: number } | null)?.introPhase;
+  // 쓰던 사연이 있는 사람에게 첫 질문을 바로 내밀면 보기를 눌러 새로 시작해 버린다 —
+  // 이어 쓸지부터 묻는다.
+  const askResume = entered === undefined && resume !== null;
+  const phase = entered ?? 1;
   const goPhase = (next: number) => navigate('.', { state: { introPhase: next } });
   // 이전은 새 칸을 밀지 않고 되감는다 — 밀면 뒤로가기가 지나온 자리를 다시 밟아 맴돈다.
   const goBack = () => navigate(-1);
 
-  // 토큰을 들고 온 재방문자는 인사도 질문도 다시 볼 이유가 없다 — 보던 대화로 바로 보낸다
+  // 쓰는 대로 이 기기에 남긴다 — 밤에 쓰다 나가는 사람이 많다.
+  useEffect(() => {
+    if (askResume) return;
+    setSaved(saveStoryDraft(story));
+  }, [story, askResume]);
+
+  // 토큰을 들고 온 재방문자는 인사도 질문도 다시 볼 이유가 없다 — 마지막 판정으로 보낸다
   if (tokenStore.getAccess()) return <Navigate to="/stories" replace />;
 
-  async function handleStart() {
-    if (starting) return;
-    setStarting(true);
+  async function handleSubmit() {
+    if (busy) return;
+    setBusy(true);
     setError('');
     try {
-      await guestStart();
-      const story = await createStory();
-      // 접수는 사연에 딸린 부가 정보다 — 저장이 실패해도 사연까지 막지 않는다.
-      // 하나도 안 채웠으면 아예 안 보낸다: 전부 null로 덮으면 서버가 "냈다"로 표시해,
-      // 나중에 물어야 할 자리에서 이미 받은 것으로 읽힌다.
-      if (hasAnyAnswer(draft)) {
-        await putIntake(story.id, draftToIntake(draft)).catch(() => {});
-      }
-      // 빈 방으로 간다 — 채팅 화면이 상담자의 첫 말(대본)을 청한다
-      navigate(`/stories/${story.id}`, { replace: true });
+      const storyId = await startVerdict(story, consentList(consent));
+      navigate(`/stories/${storyId}?run=1`, { replace: true });
     } catch (e) {
-      setError(extractErrorMessage(e, '시작하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
-      setStarting(false);
+      setError(extractErrorMessage(e, '보내지 못했어요. 쓴 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'));
+      setBusy(false);
     }
+  }
+
+  const head = (
+    <>
+      <div className={styles.logo}>{BRAND}</div>
+      <h1 className={styles.title}>재회 가능성 판정</h1>
+    </>
+  );
+
+  // 다른 기기에서 보관한 사람의 입구와 상시 링크. 처음 온 사람의 길과 무게를 겨루지 않게 아래에 둔다.
+  // 개인정보처리방침은 가입 전에도 볼 수 있어야 한다(개인정보 보호법 상시 공개).
+  const tail = (
+    <div className={styles.bottom}>
+      <KakaoLogin intent={{ kind: 'return' }} onError={setError} />
+      {(askResume || phase === 1) && error && <div className={styles.error}>{error}</div>}
+      <div className={styles.docLinks}>
+        {/* button이 아니라 a로 둔다 — onClick만 있는 button은 크롤러가 따라갈 링크가 없다 */}
+        <a
+          className={styles.docLink}
+          href="/terms"
+          onClick={(e) => { e.preventDefault(); navigate('/terms'); }}
+        >
+          이용약관
+        </a>
+        <a
+          className={styles.docLink}
+          href="/privacy"
+          onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}
+        >
+          개인정보처리방침
+        </a>
+      </div>
+    </div>
+  );
+
+  if (askResume) {
+    return (
+      <PhoneFrame>
+        <div className={styles.wrap}>
+          <div className={styles.lead}>
+            {head}
+            <p className={styles.sub}>쓰던 사연이 이 기기에 남아 있어요.</p>
+          </div>
+          <div className={styles.resume}>
+            <button className={opening.cta} onClick={() => goPhase(firstOpenStep(story.intake) + 1)}>
+              이어서 쓰기
+            </button>
+            <button
+              className={opening.quiet}
+              onClick={() => {
+                clearStoryDraft();
+                setStory(EMPTY_STORY);
+                goPhase(1);
+              }}
+            >
+              처음부터 다시
+            </button>
+          </div>
+          {tail}
+        </div>
+      </PhoneFrame>
+    );
   }
 
   return (
     <PhoneFrame>
       <div className={styles.wrap}>
-        {/* 소개 화면은 캐릭터가 말을 거는 대화창이 아니라 무엇을 파는지 밝히는 자리다.
-            결제 대행사 심사는 이 화면만 보고 제품을 분류하는데, 캐릭터와 말풍선이 먼저 뜨면
-            리포트를 파는 소프트웨어가 아니라 대화 상대를 파는 것으로 읽힌다.
-            캐릭터는 '이야기 시작하기' 뒤 대화방에서 그대로 만난다 */}
-        {phase === 0 && (
-          <>
-            <div className={styles.logo}>{BRAND}</div>
-            <div className={styles.hookWrap}>
-              <h1 className={styles.hook}>{HOOK}</h1>
-              <p className={styles.hookWhy}>{HOOK_WHY}</p>
-              <button className={styles.cta} onClick={() => goPhase(1)}>
-                시작하기
-              </button>
-              <div className={styles.composerLabel}>짧은 질문 {BASE_STEPS}개 정도입니다</div>
-            </div>
-
-            {error && <div className={styles.error}>{error}</div>}
-
-            <div className={styles.startBlock}>
-              {/* 질문을 다 넘겨야 쓸 칸이 나오면, 당장 쏟아내려고 들어온 사람은 그 전에 나간다.
-                  탈출구를 열어둔다 — 안 물어서 잃는 것보다 말도 못 하고 나가는 게 크다 */}
-              <button className={styles.skipAsk} onClick={() => goPhase(recapPhaseOf(draft))}>
-                바로 이야기부터 할게요
-              </button>
-            </div>
-
-            {/* 랜딩을 없애면 다른 기기에서 온 회원은 자기 대화가 사라진 걸로 본다 — 입구를 여기 둔다.
-                글자 링크로 한 번 더 넘기는 대신 심볼을 바로 놓아 재방문자의 홉을 하나 줄인다.
-                선을 하나 긋는다 — 위는 처음 온 사람의 자리, 아래는 이미 계정이 있는 사람의 자리다.
-                구분이 없으면 소셜 아이콘이 '시작하기'의 다른 방법처럼 읽힌다 */}
-            <div className={styles.divider} />
-            <SocialLogin variant="icon" onError={setError} />
-
-            {/* 결제 대행사 심사와 전자상거래법이 요구하는 상시 링크. 심사자는 계정을 만들지 않고
-                이 화면만 보므로, 로그인 뒤에만 있으면 없는 것과 같다. 히어로를 해치지 않게
-                로그인 화면과 같은 결로 아래에 조용히 둔다.
-                질문 단계에는 안 싣는다 — 초기화면은 여기고, 답하는 중에 약관이 깔려 있으면 소음이다 */}
-            <div className={styles.docLinks}>
-              {/* 라벨에 "환불"을 넣어둔다 — 심사자는 약관, 환불정책, 개인정보처리방침 세 가지를
-                  찾는데, "이용권 안내"만 적혀 있으면 그 안에 환불정책이 있는 걸 모르고 지나친다 */}
-              {/* button이 아니라 a로 둔다 — 심사는 사람이 아니라 크롤러가 하고, onClick만 있는
-                  button은 따라갈 링크가 없어 정책 페이지를 못 찾는다. href로 발견되게 하되
-                  이동은 라우터가 처리해 전체 새로고침을 막는다 */}
-              <a
-                className={styles.docLink}
-                href="/pricing"
-                onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}
-              >
-                이용권과 환불
-              </a>
-              <a
-                className={styles.docLink}
-                href="/terms"
-                onClick={(e) => { e.preventDefault(); navigate('/terms'); }}
-              >
-                이용약관
-              </a>
-              <a
-                className={styles.docLink}
-                href="/privacy"
-                onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}
-              >
-                개인정보처리방침
-              </a>
-            </div>
-
-            {/* 전자상거래법상 초기화면 표시 의무 — 랜딩을 없앤 뒤로 이 화면이 초기화면이다 */}
-            <BusinessInfo />
-          </>
-        )}
-
-        {phase >= 1 && (
-          <Opening
-            phase={phase}
-            goPhase={goPhase}
-            goBack={goBack}
-            draft={draft}
-            onDraft={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-            starting={starting}
-            error={error}
-            onStart={handleStart}
-          />
-        )}
+        <Opening
+          phase={phase}
+          goPhase={goPhase}
+          goBack={goBack}
+          story={story}
+          onStory={(patch) => setStory((prev) => ({ ...prev, ...patch }))}
+          saved={saved}
+          needsConsent
+          consent={consent}
+          onConsent={setConsent}
+          busy={busy}
+          error={error}
+          onSubmit={handleSubmit}
+          intro={{
+            lead: (
+              <div className={styles.lead}>
+                {head}
+                {/* 길이와 순서를 먼저 말한다 — 써 둔 글을 붙이러 온 사람은 글 낼 자리가 뒤에
+                    있다는 걸 알아야 질문을 참는다 */}
+                <p className={styles.sub}>
+                  질문 {STEP_RANGE}개를 고르고 글 하나를 쓰면 판정해요. 써 둔 글은 그때 붙여 넣으면 돼요.
+                </p>
+                <p className={styles.sub}>
+                  매우 낮음, 낮음, 높음, 매우 높음 중 하나와 그렇게 본 이유를 받아요. 무료, 가입 없음.
+                </p>
+              </div>
+            ),
+            tail,
+          }}
+        />
       </div>
     </PhoneFrame>
   );
