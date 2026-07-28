@@ -39,6 +39,32 @@ export function startSocialLogin(provider: OAuthProvider): 'redirected' | 'mock'
   return 'redirected';
 }
 
+// 카카오 화면을 다녀오면 무엇을 하러 갔는지 잊는다 — 보관이면 그 판정으로, 보관한 판정 보기면
+// 마지막 판정으로 돌아가야 해서 세션에 남긴다.
+export interface OAuthIntent {
+  kind: 'save' | 'return';
+  returnTo?: string;
+}
+const INTENT_KEY = 'oauth_intent';
+
+export function saveOAuthIntent(intent: OAuthIntent) {
+  try {
+    sessionStorage.setItem(INTENT_KEY, JSON.stringify(intent));
+  } catch {
+    // 못 남기면 마지막 판정으로 간다
+  }
+}
+
+export function consumeOAuthIntent(): OAuthIntent | null {
+  try {
+    const raw = sessionStorage.getItem(INTENT_KEY);
+    sessionStorage.removeItem(INTENT_KEY);
+    return raw ? (JSON.parse(raw) as OAuthIntent) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function consumeStoredState(): { state: string | null; redirectUri: string | null } {
   const state = sessionStorage.getItem(STATE_KEY);
   const redirectUri = sessionStorage.getItem(REDIRECT_KEY);

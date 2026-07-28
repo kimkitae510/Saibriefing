@@ -1,4 +1,4 @@
-import styles from '../pages/LoginPage.module.css';
+import styles from './SwitchConfirmSheet.module.css';
 
 // 게스트 → 기존 계정 전환 확인 시트. 게스트 사연은 병합되지 않으므로(초기 정책)
 // 로그인으로 넘어가기 전에 데이터를 잃는다는 것을 반드시 확인받는다.

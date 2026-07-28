@@ -1,0 +1,51 @@
+/* 카카오에서 돌아오는 동안 잠깐 서는 화면. 로그인 화면을 걷어내면서 쓰던 틀만 옮겨 왔다. */
+.body {
+  position: relative;
+  padding: 0 34px 40px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  margin-top: 64px;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.4px;
+}
+
+.subtitle {
+  color: var(--text-sub);
+  font-size: 15px;
+  margin-top: 10px;
+  line-height: 1.55;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.error {
+  color: #d99a9a;
+  font-size: 13px;
+  margin-top: 12px;
+  min-height: 16px;
+  line-height: 1.4;
+}
+
+.primary {
+  margin-top: 18px;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--text);
+  color: #111114;
+  font-size: 15.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
