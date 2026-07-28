@@ -41,7 +41,7 @@ api.interceptors.response.use(
     const isAuthCall = url.includes('/api/auth/');
 
     if (status === 401 && original && !original._retried && !isAuthCall) {
-      // 애초에 토큰이 없던 방문자는 세션이 끊긴 게 아니다. 공개 화면(이용권 안내 등)이
+      // 애초에 토큰이 없던 방문자는 세션이 끊긴 게 아니다. 공개 화면(약관, 공유 결과 등)이
       // 인증 필요한 API를 건드린 것뿐이라, 로그인으로 밀어내지 않고 호출한 화면이 처리하게 둔다.
       // 밀어내면 로그인 없이 볼 수 있어야 하는 화면이 통째로 로그인 폼으로 바뀐다.
       if (!tokenStore.getRefresh()) {
@@ -93,4 +93,12 @@ export function extractErrorCode(err: unknown): string | null {
     return data?.code ?? null;
   }
   return null;
+}
+
+// 기다리면 풀릴 수 있는 실패인지. 응답이 없거나(순간 단절), 429이거나, 5xx(재시작 중의 502 포함)면 그렇다.
+// 같은 조회를 반복하는 폴링이 한 번의 실패로 포기하지 않게 가르는 데 쓴다.
+export function isTransientError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const status = err.response?.status;
+  return status == null || status === 429 || status >= 500;
 }

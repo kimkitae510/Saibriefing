@@ -1,0 +1,127 @@
+/* 판정 화면과 대기 화면. 다른 단계와 같은 여백과 같은 높이에 선다 — 화면이 바뀌어도 눈이 같은 자리에 간다. */
+/* 높이를 틀에 맞춰 고정해야 이 안에서 스크롤된다 — min-height로 두면 글이 틀 밖으로 자라 잘린다 */
+.wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 24px 40px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.logo {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.headRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.book {
+  margin-top: 26px;
+}
+
+.plain {
+  margin: 0;
+  color: #cfcfd5;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+/* 기다림의 점 — 흐린 흰색. 가장 밝을 때도 보라가 아니다(보라는 행동에만) */
+.dots {
+  margin-top: 20px;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-sub);
+  animation: blink 1.4s infinite;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* 받은 것 한 줄 — 판정 화면의 근거 줄과 같은 꼴(이름 칸 고정 폭, 옆에 값) */
+.received {
+  margin-top: 28px;
+  display: flex;
+  gap: 12px;
+  color: var(--text-sub);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.receivedLabel {
+  flex-shrink: 0;
+  width: 64px;
+  color: var(--text-muted);
+}
+
+.save {
+  margin-top: 44px;
+}
+
+.saveNote {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.savedNote {
+  margin: 44px 0 0;
+  color: var(--text-sub);
+  font-size: 13.5px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.review {
+  margin-top: 40px;
+}
+
+.another {
+  margin-top: 28px;
+  align-self: center;
+}

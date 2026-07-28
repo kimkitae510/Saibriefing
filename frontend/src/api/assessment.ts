@@ -164,7 +164,7 @@ export interface ReadingDecision {
     down: { keyword: string; para?: number | null; note?: string | null }[];
     why: string;
     types?: string[] | null; // 재회 판독 카드 한 줄씩("기준: 상태 — 근거") — 총평 아래, 옛 저장분은 없음
-    boundary?: string | null; // 한 칸 더는 아닌 이유 — 경계 칸을 받던 저장분(90~91판)만, 지금은 반대 방향 카드가 대신
+    boundary?: string | null; // 한 칸 더는 아닌 이유 — 경계 칸을 받던 옛 저장분만, 지금은 반대 방향 카드가 대신
   } | null;
 }
 
@@ -182,6 +182,29 @@ export interface StoryReport {
   delayedRegret: DelayedRegret | null;
   actionPlan: ActionPlan | null; // 결정 호출이 채운다
   decision?: ReadingDecision | null; // 결정 도입 전 저장분엔 없다
+  verdict?: ReadingVerdict | null; // 판정판. 있으면 화면은 이것만 그린다
+}
+
+// 판정판 산출 — 모델이 글로 낸 판정문(body)과 마지막 줄의 등급, 확신. 숫자는 decision.outlookScore.
+export interface VerdictItem {
+  name: string;
+  text: string;
+}
+
+export interface ReadingVerdict {
+  grade: string; // 매우 낮음 / 낮음 / 높음 / 매우 높음
+  confidence: string; // 높음 / 중간 / 낮음 (모델이 "중간 이상"처럼 쓰기도 한다)
+  body: string; // 판정 글 전체. 칸 표식이 없던 판은 이것만 그린다
+  typeName?: string;
+  typeDirection?: string; // 올림 / 내림 — 유형이 그 쪽 맨 위에 선다
+  typeText?: string;
+  raises?: VerdictItem[];
+  blocks?: VerdictItem[];
+  conclusion?: string;
+  blindSpot?: string;
+  canDo?: string;
+  // [판정] 글. 있으면 이 글이 본문이고 raises/blocks는 근거 이름만 든다(text 빈 값)
+  judgment?: string | null;
 }
 
 export interface ReadingView {

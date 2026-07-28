@@ -1,0 +1,205 @@
+/* 판정판 화면. 본문 회색 두 단(#d6d6db, #b4b4bb)만 공용 변수 밖이다 — --text-sub는 긴 글에 흐렸다.
+   덩어리는 선이 아니라 간격으로만 가른다. */
+
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 답 — 화면에서 가장 큰 글자 */
+.grade {
+  color: var(--text);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+/* 네 칸 — 등급이 연속값이 아니라 넷 중 한 자리라는 사실을 모양이 말한다. 켜진 칸만 보라 */
+.segs {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 6px;
+}
+
+.seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.segOn {
+  background: var(--accent);
+}
+
+.labels {
+  display: flex;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.labels span {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.labelOn {
+  color: var(--text);
+}
+
+/* 판정 글의 첫 문장 — 판단 한 줄만 밝고 굵게. 문단을 통째로 키우지 않는다 */
+.paraLead {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 칸으로 나뉘어 저장된 옛 판의 결론 첫 문단 */
+.headline {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.basis {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 무엇을 판정했는지 — 사실 한 줄이라 가장 조용한 글자로 둔다 */
+.scope {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 두세 번 스크롤하는 글이라 17px, 줄 간격 1.75 */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 2px;
+}
+
+.para {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.75;
+  color: #d6d6db;
+  word-break: keep-all;
+  white-space: pre-wrap;
+}
+
+/* 한 판의 근거 이름 목록 — 줄 이름 칸을 고정 폭으로 두어 두 줄의 이름이 같은 자리에서 시작하게 */
+.grounds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.groundRow {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.groundLabel {
+  flex-shrink: 0;
+  width: 64px;
+  color: var(--text-muted);
+}
+
+.groundNames {
+  color: var(--text);
+}
+
+.groundNone {
+  color: var(--text-muted);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.groupTitle {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+/* 항목 카드 — 칸으로 나뉘어 저장된 옛 판을 그릴 때만 쓰는 상자. 방향은 색이 아니라 칸 제목과 순서가 말한다 */
+.card {
+  padding: 14px 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.cardClickable {
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.cardClickable:hover,
+.cardClickable:focus-visible {
+  border-color: #3c3c42;
+}
+
+.cardTitle {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 긴 글을 읽는 자리라 본문은 15px, 줄간격 1.8. 회색 본문은 길게 읽기에 흐려 한 단계 밝힌다 */
+.cardBody {
+  margin: 8px 0 0;
+  color: #b4b4bb;
+  font-size: 15px;
+  line-height: 1.8;
+  word-break: keep-all;
+  white-space: pre-wrap;
+}
+
+/* 첫 문장은 판단 — 밝게 두어 접힌 두 줄만 읽어도 판단이 들어오게 */
+.cardLead {
+  color: var(--text);
+}
+
+.cardPreview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardMore {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  text-align: right;
+}
