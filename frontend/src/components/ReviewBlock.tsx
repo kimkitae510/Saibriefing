@@ -22,21 +22,16 @@ function commentAsk(score: number): { label: string; placeholder: string } {
 const COMMENT_MAX = 300;
 
 // 분석 결과 하단의 평가 블록. 점수는 원탭 업서트(다시 누르면 바뀜), 후기도 언제든 수정.
-// 보상(+2)은 후기까지 완성한 첫 번째 한 번뿐이라, 문구도 지급 가능할 때만 띄운다.
 export function ReviewBlock({
   storyId,
   resultKey,
-  onRewarded,
 }: {
   storyId: number;
   resultKey: string; // 분석 시각 — 새 분석이 오면 평가 상태를 다시 읽는다
-  onRewarded?: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [score, setScore] = useState<number | null>(null);
   const [savedComment, setSavedComment] = useState<string | null>(null);
-  const [rewardAvailable, setRewardAvailable] = useState(false);
-  const [bonusGranted, setBonusGranted] = useState(0); // 이번 방문에서 지급된 양(안내용)
   const [comment, setComment] = useState('');
   const [scoreSaving, setScoreSaving] = useState(false);
   const [commentSaving, setCommentSaving] = useState(false);
@@ -47,7 +42,6 @@ export function ReviewBlock({
     setLoaded(false);
     setScore(null);
     setSavedComment(null);
-    setBonusGranted(0);
     setComment('');
     setError('');
     getReviewStatus(storyId)
@@ -56,7 +50,6 @@ export function ReviewBlock({
         setScore(s.reviewed ? s.score : null);
         setSavedComment(s.comment);
         setComment(s.comment ?? '');
-        setRewardAvailable(s.rewardAvailable);
         setLoaded(true);
       })
       // 상태 조회 실패는 조용히 블록을 접는다 — 부속 기능이 결과 화면을 막을 일이 아니다
@@ -88,13 +81,8 @@ export function ReviewBlock({
     setCommentSaving(true);
     setError('');
     try {
-      const res = await submitReviewComment(storyId, text);
+      await submitReviewComment(storyId, text);
       setSavedComment(text);
-      if (res.chatBonus > 0) {
-        setBonusGranted(res.chatBonus);
-        setRewardAvailable(false);
-        onRewarded?.();
-      }
     } catch (e) {
       setError(extractErrorMessage(e, '남기지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     } finally {
@@ -107,11 +95,9 @@ export function ReviewBlock({
   const ask = score != null ? commentAsk(score) : null;
   return (
     <>
-      <div className={styles.head}>분석 평가</div>
+      <div className={styles.head}>판정 평가</div>
       <div className={styles.card}>
-        <div className={styles.title}>이번 분석, 내 상황을 얼마나 제대로 짚었나요?</div>
-        {/* 보상은 이 분석에 후기가 처음 붙을 때 1회 — 이미 남긴 분석에 띄우면 지급 없는 약속이 된다 */}
-        {rewardAvailable && <div className={styles.sub}>후기까지 남기면 대화 1회를 드려요</div>}
+        <div className={styles.title}>이 판정, 내 상황을 얼마나 짚었나요?</div>
         <div className={styles.scale}>
           {SCALE.map((label, i) => (
             <button
@@ -155,16 +141,7 @@ export function ReviewBlock({
               </button>
             </div>
             {savedComment != null && (
-              <div className={styles.thanks}>
-                남겨주셔서 감사합니다.
-                {bonusGranted > 0 && (
-                  <>
-                    {' '}
-                    <span className={styles.thanksBonus}>대화 {bonusGranted}회</span>를 충전해
-                    드렸어요.
-                  </>
-                )}
-              </div>
+              <div className={styles.thanks}>남겨주셔서 감사합니다.</div>
             )}
           </div>
         )}

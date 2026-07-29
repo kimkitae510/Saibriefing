@@ -1,7 +1,7 @@
-/* 분석 평가 블록 — 결과 화면 본문 카드들과 같은 문법(카드 반지름 16, 안여백 14/16).
-   위 섹션(알려주시면)과 딱 붙지 않게 머리와 여백으로 확실히 가른다 */
+/* 판정 평가 블록 — 판정 머리에서 상자를 벗긴 것과 같은 결로 상자를 쌓지 않는다.
+   판정과의 경계는 위 여백(VerdictPage)이 잡는다 */
 .head {
-  margin: 30px 4px 10px;
+  margin: 0 0 10px;
   color: var(--text);
   font-size: 15px;
   font-weight: 700;
@@ -9,11 +9,8 @@
 }
 
 .card {
-  margin: 0 4px;
-  padding: 15px 16px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  margin: 0;
+  padding: 0;
 }
 
 .title {
@@ -21,12 +18,6 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.2px;
-}
-
-.sub {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: 12px;
 }
 
 /* 점수 칩 5개 — 세로 나열. 가로로 눌러 넣으면 다섯 문구가 두 줄로 꺾여 순서가 안 읽힌다 */
@@ -108,13 +99,14 @@
 }
 
 /* 제출 버튼은 라벤더 채움 — 흰 채움은 어두운 화면에서 혼자 시끄러웠다 */
+/* 보라는 면이 아니라 글자 잉크로만 — 흰 면 주 버튼과 겨루지 않는 작은 행동이다 */
 .submit {
-  padding: 6px 13px;
+  padding: 6px 2px;
   border: 0;
-  border-radius: 9px;
-  background: #b89dd1;
-  color: #17171a;
-  font-size: 12.5px;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.2px;
   cursor: pointer;
@@ -127,7 +119,7 @@
 }
 
 .submit:disabled {
-  background: rgba(184, 157, 209, 0.18);
+  background: none;
   color: var(--text-muted);
   cursor: default;
 }
@@ -138,13 +130,8 @@
   font-size: 12px;
 }
 
-.thanksBonus {
-  color: #b89dd1;
-  font-weight: 700;
-}
-
 .error {
   margin-top: 8px;
-  color: #d88b9f;
+  color: #d99a9a;
   font-size: 12px;
 }
