@@ -111,15 +111,6 @@ export function TermsContent() {
       <div className={styles.clauseTitle}>제11조 (준거법)</div>
       <p className={styles.para}>이 약관은 대한민국 법령에 따라 해석되고 적용됩니다. 문서 버전 1.0.</p>
 
-      <div className={styles.section}>운영자 정보</div>
-      <p className={styles.para}>
-        {/* 영문 상호를 병기한다 — 결제 대행사 심사자가 약관에서 법인을 확인하는데,
-            한글만 있으면 계정에 등록된 영문명과 대조가 안 돼 불일치로 반려된다 */}
-        상호: 케이케이티랩스 (KKTLABS) / 대표: 김도아 / 사업자등록번호: 281-20-02774 /
-        통신판매업 신고: 면제 대상(직전년도 거래 50회 미만) / 연락처: 010-3449-6662 /
-        전자우편: rlarlxo516@gmail.com
-      </p>
-
       <div className={styles.section}>문의</div>
       <p className={styles.para}>
         서비스 이용, 결제, 환불 문의는 전자우편(
