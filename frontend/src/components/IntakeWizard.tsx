@@ -1,32 +1,39 @@
 import type {
   BreakupInitiator,
   ContactMode,
+  ContactPoint,
   PartnerNewRelation,
-  PauseContactRule,
   PausePlan,
   PriorReunion,
   PriorReunionPath,
   RelationState,
+  RepeatBreakupPattern,
   StoryIntake,
 } from '../api/intake';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EMPTY_INTAKE } from '../api/intake';
 import styles from './IntakeWizard.module.css';
 
-// 사연을 받기 전에 한 장씩 넘기며 받는 것들. 사연자가 글에 스스로 안 쓰는 닫힌 사실만 남겼다 —
-// 새 사람, 차단, 경과, 지난 재회는 실제 사연 글에서 가장 자주 빠지고 판정을 가장 크게 가른다. 판정이 한 번이라 여기서 빠진 것은 되돌릴 길이 없다.
+// 사연을 받기 전에 한 장씩 넘기며 받는 것들. 사연자가 글에 스스로 안 쓰는데 판정이 쓰는 닫힌 사실만 묻는다 —
+// 곁의 사람, 지난 재회, 다시 마주칠 접점은 긴 글에서도 대부분 빠지고, 만난 기간과 누가 끝냈는지는
+// 짧게 쓰는 사람이 먼저 떨군다. 판정이 한 번이라 여기서 빠진 것은 되돌릴 길이 없다.
+// 끝낸 까닭, 붙잡았을 때의 반응, 이별 직전의 변화는 보기로 묻지 않는다 — 사연자의 해석이 고른 보기로
+// 굳어 판정이 그대로 받게 된다. 그건 글로 받는다. 나이와 성별은 판정이 거의 쓰지 않아 묻지 않는다.
 // 건너뛰기는 없다. 모르면 "잘 모르겠어요"가 답이다 — 비운 칸은 판정 입력에서 줄째 빠져
-// "모름"과 "해당 없음"을 판정이 못 가른다. 나이, 성별, 사귄 기간은 판정 축에 없어 묻지 않는다.
+// "모름"과 "해당 없음"을 판정이 못 가른다.
 
-export type StepId = 'relation' | 'pausePlan' | 'pauseContact' | 'since' | 'initiator'
-  | 'contactMode' | 'partnerHasNew' | 'priorReunion' | 'priorPath';
+export type StepId = 'relation' | 'dating' | 'pausePlan' | 'since' | 'initiator' | 'contactMode'
+  | 'partnerHasNew' | 'priorReunion' | 'priorPath' | 'repeatPattern' | 'contactPoints';
+
+export type DatingUnit = 'MONTH' | 'YEAR';
 
 // 숫자를 문자열로 들고 있는다 — number로 받으면 "1"을 지우는 중간 상태가 0으로 굳어,
 // 안 지워지는 칸이 된다.
 export interface IntakeDraft {
   relationState: RelationState | null;
+  datingValue: string;
+  datingUnit: DatingUnit | null;
   pausePlan: PausePlan | null;
-  pauseContactRule: PauseContactRule | null;
   sinceValue: string;
   sinceUnit: SinceUnit;
   initiator: BreakupInitiator | null;
@@ -34,16 +41,21 @@ export interface IntakeDraft {
   partnerHasNew: PartnerNewRelation | null;
   priorReunion: PriorReunion | null;
   priorReunionPath: PriorReunionPath | null;
+  repeatBreakupPattern: RepeatBreakupPattern | null;
+  contactPoints: ContactPoint[];
   // "기타"를 고른 칸의 직접 입력. 키는 칸 이름. 기타를 풀면 글은 남겨두되 안 보낸다.
   otherAnswers: Record<string, string>;
 }
 
 // 경과 기본 단위는 일이다 — 핵심 사연자는 이별 1~4주라, 개월을 기본으로 두면 "9"를 친 사람이
 // 9개월로 저장된다(판정이 한 번이라 되돌릴 수 없다).
+// 만난 기간은 기본 단위를 두지 않는다 — 몇 달 만난 사람과 몇 년 만난 사람이 섞여 있어 어느 쪽을
+// 기본으로 둬도 "2"가 2개월이나 2년으로 잘못 굳는다. 단위를 직접 골라야 넘어간다.
 export const EMPTY_DRAFT: IntakeDraft = {
   relationState: null,
+  datingValue: '',
+  datingUnit: null,
   pausePlan: null,
-  pauseContactRule: null,
   sinceValue: '',
   sinceUnit: 'DAY',
   initiator: null,
@@ -51,6 +63,8 @@ export const EMPTY_DRAFT: IntakeDraft = {
   partnerHasNew: null,
   priorReunion: null,
   priorReunionPath: null,
+  repeatBreakupPattern: null,
+  contactPoints: [],
   otherAnswers: {},
 };
 
@@ -60,17 +74,20 @@ const asksPause = (d: IntakeDraft) => d.relationState === 'ON_BREAK';
 const asksPriorPath = (d: IntakeDraft) => d.priorReunion === 'ONCE' || d.priorReunion === 'MANY';
 
 // 관계 상태는 경과보다 앞이다 — "헤어진 지"를 물을지 "시간을 갖기 시작한 지"를 물을지가 여기서 갈린다.
+// 지난 재회의 가지는 둘이다 — 어떻게 다시 만났는지와 이번도 같은 이유인지. 접점은 맨 끝에 둔다:
+// 여러 개를 고르는 유일한 장이라 고르면 넘어가는 흐름 한가운데 두면 손이 걸린다.
 export function intakeSteps(draft: IntakeDraft): StepId[] {
-  const steps: StepId[] = ['relation'];
-  if (asksPause(draft)) steps.push('pausePlan', 'pauseContact');
+  const steps: StepId[] = ['relation', 'dating'];
+  if (asksPause(draft)) steps.push('pausePlan');
   steps.push('since', 'initiator', 'contactMode', 'partnerHasNew', 'priorReunion');
-  if (asksPriorPath(draft)) steps.push('priorPath');
+  if (asksPriorPath(draft)) steps.push('priorPath', 'repeatPattern');
+  steps.push('contactPoints');
   return steps;
 }
 
-// 첫 화면이 길이를 미리 말할 때 쓰는 값. 기본 여섯에 시간 갖기 가지 둘, 지난 재회 가지 하나가
+// 첫 화면이 길이를 미리 말할 때 쓰는 값. 기본 여덟에 시간 갖기 가지 하나, 지난 재회 가지 둘이
 // 붙는다 — intakeSteps를 고치면 같이 고친다.
-export const STEP_RANGE = '6~9';
+export const STEP_RANGE = '8~11';
 
 // 이어서 쓸 때 돌아갈 자리. 다 답했으면 단계 수를 돌려준다(글 장으로 간다는 뜻).
 export function firstOpenStep(draft: IntakeDraft): number {
@@ -95,18 +112,32 @@ function sinceToDays(value: string, unit: SinceUnit): number | null {
   return (Number(value) || 0) * sinceUnit(unit).days;
 }
 
+const DATING_UNITS: { value: DatingUnit; label: string; months: number }[] = [
+  { value: 'MONTH', label: '개월', months: 1 },
+  { value: 'YEAR', label: '년', months: 12 },
+];
+
+// 서버 상한(720개월)을 넘는 숫자는 상한으로 접는다 — 그대로 보내면 문진 저장이 거절돼 판정까지 못 간다.
+function datingToMonths(value: string, unit: DatingUnit | null): number | null {
+  if (value === '' || unit === null) return null;
+  const months = Math.round((Number(value) || 0) * (unit === 'YEAR' ? 12 : 1));
+  return Math.min(720, Math.max(0, months));
+}
+
 export function draftToIntake(draft: IntakeDraft): StoryIntake {
   return {
     ...EMPTY_INTAKE,
     relationState: draft.relationState,
+    datingMonths: datingToMonths(draft.datingValue, draft.datingUnit),
     pausePlan: asksPause(draft) ? draft.pausePlan : null,
-    pauseContactRule: asksPause(draft) ? draft.pauseContactRule : null,
     daysSinceBreakup: sinceToDays(draft.sinceValue, draft.sinceUnit),
     initiator: draft.initiator,
     contactMode: draft.contactMode,
     partnerHasNew: draft.partnerHasNew,
     priorReunion: draft.priorReunion,
     priorReunionPath: asksPriorPath(draft) ? draft.priorReunionPath : null,
+    repeatBreakupPattern: asksPriorPath(draft) ? draft.repeatBreakupPattern : null,
+    contactPoints: draft.contactPoints,
     otherAnswers: activeOthers(draft),
   };
 }
@@ -117,12 +148,12 @@ function activeOthers(draft: IntakeDraft): Record<string, string> {
   const picked: Record<string, string | null> = {
     relationState: draft.relationState,
     pausePlan: asksPause(draft) ? draft.pausePlan : null,
-    pauseContactRule: asksPause(draft) ? draft.pauseContactRule : null,
     initiator: draft.initiator,
     contactMode: draft.contactMode,
     partnerHasNew: draft.partnerHasNew,
     priorReunion: draft.priorReunion,
     priorReunionPath: asksPriorPath(draft) ? draft.priorReunionPath : null,
+    repeatBreakupPattern: asksPriorPath(draft) ? draft.repeatBreakupPattern : null,
   };
   const out: Record<string, string> = {};
   for (const [field, value] of Object.entries(picked)) {
@@ -159,13 +190,6 @@ const PAUSE_PLANS: Option<PausePlan>[] = [
   { value: 'WITHIN_TWO_WEEKS', label: '2주 안' },
   { value: 'ABOUT_A_MONTH', label: '한 달 정도' },
   { value: 'LONGER', label: '한 달보다 길게' },
-  ...UNSURE_OTHER,
-];
-
-const PAUSE_CONTACT_RULES: Option<PauseContactRule>[] = [
-  { value: 'NO_CONTACT', label: '연락하지 않기로 했어요' },
-  { value: 'FREE', label: '연락은 자유롭게 하기로 했어요' },
-  { value: 'NOT_DISCUSSED', label: '따로 정한 게 없어요' },
   ...UNSURE_OTHER,
 ];
 
@@ -212,6 +236,22 @@ const PRIOR_PATHS: Option<PriorReunionPath>[] = [
   { value: 'UNSURE', label: '잘 모르겠어요' },
 ];
 
+const REPEAT_PATTERNS: Option<RepeatBreakupPattern>[] = [
+  { value: 'SAME_ISSUE', label: '같은 문제로 헤어졌어요' },
+  { value: 'DIFFERENT', label: '이번엔 다른 이유예요' },
+  ...UNSURE_OTHER,
+];
+
+// 없음은 맨 아래에 두고 다른 보기와 함께 고를 수 없다.
+const CONTACT_POINTS: Option<ContactPoint>[] = [
+  { value: 'SCHOOL_OR_WORK', label: '같은 학교나 직장이에요' },
+  { value: 'NEIGHBORHOOD', label: '같은 동네에 살아요' },
+  { value: 'MUTUAL_FRIENDS', label: '같이 아는 친구 모임이 있어요' },
+  { value: 'SCHEDULED', label: '만나기로 잡힌 일정이 있어요' },
+  { value: 'UNSETTLED', label: '돌려줄 물건이나 정리할 게 남았어요' },
+  { value: 'NONE', label: '마주칠 일이 없어요' },
+];
+
 // 고른 표시(체크)가 눈에 들어올 만큼은 머물고 넘어간다. 180이면 표시가 뜨기 전에 화면이 바뀐다.
 const ADVANCE_DELAY = 260;
 
@@ -233,13 +273,13 @@ const TEXT: Record<StepId, { ask: string; why: string }> = {
     ask: '지금 그 사람과 어떤 상태예요?',
     why: '',
   },
+  dating: {
+    ask: '그 사람과 얼마나 만났어요?',
+    why: '만난 기간이 길수록 헤어진 뒤에도 남는 게 있는지를 따로 봐요. 대략이어도 돼요.',
+  },
   pausePlan: {
     ask: '시간을 얼마 동안 갖기로 했어요?',
     why: '기간을 정한 것과 정하지 않은 것은 다르게 봐요.',
-  },
-  pauseContact: {
-    ask: '그동안 연락은 어떻게 하기로 했어요?',
-    why: '정한 대로 끊긴 연락과 정한 것 없이 끊긴 연락은 달라요.',
   },
   since: {
     ask: '헤어진 지 얼마나 됐어요?',
@@ -264,6 +304,14 @@ const TEXT: Record<StepId, { ask: string; why: string }> = {
   priorPath: {
     ask: '그때는 어떻게 다시 만나게 됐어요?',
     why: '그 사람이 스스로 돌아온 건지, 내가 붙잡아서였는지를 봐요. 여러 번이면 가장 최근 것으로 골라 주세요.',
+  },
+  repeatPattern: {
+    ask: '이번도 그때와 같은 이유예요?',
+    why: '같은 문제가 되풀이된 건지, 이번엔 다른 일인지에 따라 판정이 갈려요.',
+  },
+  contactPoints: {
+    ask: '앞으로 그 사람과 마주칠 일이 있어요?',
+    why: '안 마주치는 사이와 계속 얼굴을 보는 사이는 다르게 봐요. 해당하는 걸 모두 골라 주세요.',
   },
 };
 
@@ -309,10 +357,10 @@ function answered(id: StepId, d: IntakeDraft): boolean {
   switch (id) {
     case 'relation':
       return d.relationState !== null;
+    case 'dating':
+      return d.datingValue !== '' && d.datingUnit !== null;
     case 'pausePlan':
       return d.pausePlan !== null;
-    case 'pauseContact':
-      return d.pauseContactRule !== null;
     case 'since':
       return d.sinceValue !== '';
     case 'initiator':
@@ -325,18 +373,22 @@ function answered(id: StepId, d: IntakeDraft): boolean {
       return d.priorReunion !== null;
     case 'priorPath':
       return d.priorReunionPath !== null;
+    case 'repeatPattern':
+      return d.repeatBreakupPattern !== null;
+    case 'contactPoints':
+      return d.contactPoints.length > 0;
   }
 }
 
 const FIELD: Partial<Record<StepId, keyof IntakeDraft>> = {
   relation: 'relationState',
   pausePlan: 'pausePlan',
-  pauseContact: 'pauseContactRule',
   initiator: 'initiator',
   contactMode: 'contactMode',
   partnerHasNew: 'partnerHasNew',
   priorReunion: 'priorReunion',
   priorPath: 'priorReunionPath',
+  repeatPattern: 'repeatBreakupPattern',
 };
 
 function pickedOther(id: StepId, d: IntakeDraft): boolean {
@@ -370,7 +422,8 @@ export function IntakeWizard({
   const [arrival, setArrival] = useState({ id, filled });
   if (arrival.id !== id) setArrival({ id, filled });
   const arrivedFilled = arrival.id === id ? arrival.filled : filled;
-  const showNext = id === 'since' || pickedOther(id, draft) || arrivedFilled;
+  const showNext = id === 'since' || id === 'dating' || id === 'contactPoints'
+    || pickedOther(id, draft) || arrivedFilled;
   // 보기를 고르면 바로 다음으로 넘어간다 — 고르고 또 "다음"을 누르게 하면 탭이 두 배가 된다.
   // 고른 보기가 칠해지는 걸 잠깐은 보여준다. 기타는 글을 받아야 하니 안 넘긴다.
   const advanceTimer = useRef<number | null>(null);
@@ -403,6 +456,39 @@ export function IntakeWizard({
           </button>
         ))}
         {current === 'OTHER' && otherBox(key)}
+      </div>
+    );
+  }
+
+  // 여러 개를 고르는 장. 누를 때마다 켜고 끄며, 넘어가는 건 다음 버튼이 한다.
+  // "마주칠 일이 없어요"는 다른 보기와 함께 켜지지 않는다.
+  function togglePoint(value: ContactPoint) {
+    const current = draft.contactPoints;
+    if (value === 'NONE') {
+      onChange({ contactPoints: current.includes('NONE') ? [] : ['NONE'] });
+      return;
+    }
+    const rest = current.filter((v) => v !== 'NONE');
+    onChange({ contactPoints: rest.includes(value) ? rest.filter((v) => v !== value) : [...rest, value] });
+  }
+
+  function points() {
+    return (
+      <div className={styles.list}>
+        {CONTACT_POINTS.map((o) => {
+          const on = draft.contactPoints.includes(o.value);
+          return (
+            <button
+              key={o.value}
+              className={`${styles.listOption} ${on ? styles.listOptionOn : ''}`}
+              aria-pressed={on}
+              onClick={() => togglePoint(o.value)}
+            >
+              <span>{o.label}</span>
+              {on && <Check />}
+            </button>
+          );
+        })}
       </div>
     );
   }
@@ -455,7 +541,39 @@ export function IntakeWizard({
       <div className={`${styles.body} ${styles.riseLate}`} key={id}>
         {id === 'relation' && single('relationState', RELATION_STATES)}
         {id === 'pausePlan' && single('pausePlan', PAUSE_PLANS)}
-        {id === 'pauseContact' && single('pauseContactRule', PAUSE_CONTACT_RULES)}
+
+        {id === 'dating' && (
+          <div className={styles.sinceRow}>
+            <label className={styles.numberBox}>
+              <input
+                className={styles.number}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                autoFocus
+                value={draft.datingValue}
+                onChange={(e) => onChange({ datingValue: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && filled) onNext();
+                }}
+              />
+              <span className={styles.unit}>
+                {DATING_UNITS.find((u) => u.value === draft.datingUnit)?.label ?? ''}
+              </span>
+            </label>
+            <div className={styles.unitToggle}>
+              {DATING_UNITS.map((u) => (
+                <button
+                  key={u.value}
+                  className={`${styles.unitOption} ${draft.datingUnit === u.value ? styles.optionOn : ''}`}
+                  onClick={() => onChange({ datingUnit: u.value })}
+                >
+                  {u.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {id === 'since' && (
           <div className={styles.sinceRow}>
@@ -494,6 +612,8 @@ export function IntakeWizard({
         {id === 'partnerHasNew' && single('partnerHasNew', PARTNER_NEW)}
         {id === 'priorReunion' && single('priorReunion', PRIOR_REUNIONS)}
         {id === 'priorPath' && single('priorReunionPath', PRIOR_PATHS)}
+        {id === 'repeatPattern' && single('repeatBreakupPattern', REPEAT_PATTERNS)}
+        {id === 'contactPoints' && points()}
       </div>
 
       <div className={styles.foot}>

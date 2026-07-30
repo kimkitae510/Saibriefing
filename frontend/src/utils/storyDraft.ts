@@ -73,8 +73,12 @@ export function hasStoryDraft(draft: StoryDraft | null): boolean {
   if (draft.text.trim() || draft.partnerWords.trim() || draft.partnerSaid.trim() || draft.partnerSaidSkip) {
     return true;
   }
-  return Object.entries(draft.intake).some(([key, v]) =>
-    key !== 'otherAnswers' && key !== 'sinceUnit' && v !== '' && v !== null);
+  // 단위 칸과 빈 목록은 답이 아니다 — 아무것도 안 고른 접점 목록을 쓰던 사연으로 세지 않는다.
+  return Object.entries(draft.intake).some(([key, v]) => {
+    if (key === 'otherAnswers' || key === 'sinceUnit' || key === 'datingUnit') return false;
+    if (Array.isArray(v)) return v.length > 0;
+    return v !== '' && v !== null;
+  });
 }
 
 // 그 사람이 한 말 칸의 답. 글이 있으면 글이 답이고, 없으면 고른 답의 글귀가 답이다.
