@@ -14,8 +14,8 @@ const COUNT_FROM = 0.75;
 // 안내는 칸 안의 흐린 예시가 아니라 칸 위에 고정된 줄이다 — 쓰기 시작하면 사라지는 예시는
 // 쓰는 동안 다시 볼 수가 없고, 써 둔 글을 붙여 넣은 사람은 빠진 게 있는지 견줄 데가 없다.
 const GUIDES = [
-  '왜 헤어졌는지, 그 전 몇 주가 어땠는지',
-  '헤어진 뒤 누가 먼저 연락했고 뭐라고 오갔는지',
+  '왜 헤어졌는지, 헤어지기 전 몇 주는 어땠는지',
+  '헤어진 뒤 누가 먼저 연락했는지, 무슨 말이 오갔는지',
 ];
 
 function Counter({ length, max }: { length: number; max: number }) {
@@ -114,7 +114,7 @@ export function StoryWrite({
             기운다. 이 칸에서 막히는 사람이 없게, 기억이 안 나거나 말이 없었던 것도 답으로 받는다 */}
         <div className={styles.field}>
           <div className={styles.fieldLabel}>{said.ask}</div>
-          <div className={styles.fieldHint}>들은 말을 그대로 써 주세요.</div>
+          <div className={styles.fieldHint}>기억나는 대로, 들은 말 그대로 써 주세요.</div>
           <label className={styles.storyBox}>
             <textarea
               ref={saidRef}
@@ -168,7 +168,7 @@ export function StoryWrite({
             />
           </label>
           <div className={styles.meta}>
-            <span>판정은 쓴 내용만 근거로 해요.</span>
+            <span>여기 쓴 내용만 보고 판정해요.</span>
             <Counter length={text.length} max={STORY_MAX} />
           </div>
         </div>
@@ -206,7 +206,7 @@ export function StoryWrite({
         {/* 버튼이 왜 안 눌리는지를 말해 준다 — 아래 칸만 채우고 내려온 사람은 위 칸이 비었다는 걸 모른다 */}
         {storyDone && !saidDone && (
           <div className={styles.missing}>
-            위의 그 사람이 한 말 칸이 비어 있어요. 기억이 안 나면 그렇게 골라 주세요.
+            맨 위 칸이 비어 있어요. 기억이 안 나면 "{PARTNER_SAID_FORGOT}"를 골라 주세요.
           </div>
         )}
         <button className={opening.cta} onClick={onNext} disabled={!storyDone || !saidDone || busy}>
@@ -214,7 +214,7 @@ export function StoryWrite({
         </button>
         {/* 한 번뿐이라는 규칙은 여기 한 곳에만 적는다. "못 고친다"를 앞세우면 버튼을 못 누르는
             사람이 생겨서, 내기 전까지는 고칠 수 있다는 쪽을 먼저 말한다 */}
-        <div className={styles.once}>내기 전까지는 고칠 수 있어요. 낸 사연으로 판정은 한 번 나와요.</div>
+        <div className={styles.once}>내기 전까지는 고칠 수 있어요. 판정은 사연 하나에 한 번이에요.</div>
         <button className={opening.quiet} onClick={onBack} disabled={busy}>
           이전
         </button>
