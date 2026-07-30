@@ -189,9 +189,11 @@ const CONTACT_MODES: Option<ContactMode>[] = [
 ];
 
 // "없음"과 "모름"을 반드시 가른다 — 확인 안 된 것을 없음으로 저장하면 판정이 유리한 쪽으로
-// 조용히 기운다. 정황만 본 판은 확인과도 모름과도 다르다.
+// 조용히 기운다. 정황만 본 판은 확인과도 모름과도 다르다. 사귀지 않아도 곁에 드나드는 사람은
+// 따로 받는다 — 판정은 이름 없는 사이도 곁의 사람으로 치는데, 연인이 있느냐고만 물으면 "없다"가 된다.
 const PARTNER_NEW: Option<PartnerNewRelation>[] = [
-  { value: 'CONFIRMED', label: '있는 걸 확인했어요' },
+  { value: 'CONFIRMED', label: '사귀는 사람이 생긴 걸 확인했어요' },
+  { value: 'CLOSE', label: '사귀진 않지만 가까이 지내는 사람이 있어요' },
   { value: 'SUSPECTED', label: '확인은 못 했고 정황만 있어요' },
   { value: 'DENIED', label: '없는 걸 확인했어요' },
   { value: 'UNKNOWN', label: '잘 모르겠어요' },

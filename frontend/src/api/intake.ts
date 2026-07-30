@@ -16,7 +16,7 @@ export type ContactMode =
   | 'UNKNOWN'
   | 'OTHER';
 export type PriorReunion = 'NONE' | 'ONCE' | 'MANY' | 'UNSURE' | 'OTHER';
-export type PartnerNewRelation = 'CONFIRMED' | 'SUSPECTED' | 'DENIED' | 'UNKNOWN' | 'OTHER';
+export type PartnerNewRelation = 'CONFIRMED' | 'CLOSE' | 'SUSPECTED' | 'DENIED' | 'UNKNOWN' | 'OTHER';
 export type PreBreakupChange =
   | 'SUDDEN'
   | 'FIGHTS_INCREASED'
